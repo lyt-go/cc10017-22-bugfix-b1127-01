@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.cross_module import cross_module_chain, cross_module_summary
 from app.routers import ROUTERS
+from app.sealing import seed_legacy_receipts
 from app.store import store
 
 app = FastAPI(title="岩土工程勘察数据管理系统", version="1.0.0")
@@ -22,6 +23,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# 历史已封孔钻孔补登交接回执，保证封孔记录都能追溯末轮证据
+seed_legacy_receipts()
 
 @app.get("/api/health")
 def health() -> dict[str, object]:

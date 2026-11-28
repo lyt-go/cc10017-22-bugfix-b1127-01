@@ -27,9 +27,25 @@ export type PageResult = {
   size: number
 }
 
+export type SealingReceipt = {
+  id: string
+  钻孔编号: string
+  所属项目: string
+  回执状态: string
+  待补: boolean
+  末轮证据日志: number
+  证据版本: number
+  接班可执行动作: string[]
+  更正次数?: number
+  封孔时间?: string | null
+}
+
 export type ActionResult = {
   ok: boolean
   message: string
+  entry?: EntryRow | null
+  receipt?: SealingReceipt | null
+  available_actions?: string[] | null
 }
 
 export type OverviewResult = {

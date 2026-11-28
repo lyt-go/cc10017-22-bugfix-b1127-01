@@ -94,5 +94,19 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
-    return ActionResult(ok=entry is not None, message=message, entry=entry)
+    result = service.run_action(
+        entry_id, payload.action.strip(), payload.values or {}
+    )
+    # 领域服务统一返回 (entry, message, receipt?)；兼容仅返回两元素的旧写法
+    if len(result) == 3:
+        entry, message, receipt = result
+    else:  # pragma: no cover - 兜底，当前服务均已返回三元素
+        entry, message = result
+        receipt = None
+    return ActionResult(
+        ok=entry is not None,
+        message=message,
+        entry=entry,
+        receipt=receipt,
+        available_actions=receipt.get("接班可执行动作") if receipt else None,
+    )

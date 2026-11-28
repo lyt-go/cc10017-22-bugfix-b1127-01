@@ -14,6 +14,36 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        self._bootstrap_drilling_logs()
+
+    def _bootstrap_drilling_logs(self) -> None:
+        """为历史钻探日志补齐封孔交接所需的末轮证据字段。
+
+        每个钻孔取回次版本最高的一条有效日志作为末轮日志；已封孔钻孔的末轮
+        证据必须处于已审阅且未撤销状态，保证历史封孔记录可追溯。
+        """
+        latest_per_borehole: dict[str, dict[str, Any]] = {}
+        for log in self._tables.get("drilling_log", []):
+            log.setdefault("末轮", False)
+            log.setdefault("末轮版本", 1)
+            log.setdefault("已撤销", False)
+            log.setdefault("关联回执", None)
+            borehole_no = log.get("钻孔编号")
+            current = latest_per_borehole.get(borehole_no)
+            if current is None or int(log.get("末轮版本", 1)) >= int(current.get("末轮版本", 1)):
+                latest_per_borehole[borehole_no] = log
+
+        sealed_boreholes = {
+            row.get("钻孔编号")
+            for row in self._tables.get("borehole_record", [])
+            if row.get("status") == "已封孔"
+        }
+        for borehole_no, log in latest_per_borehole.items():
+            if borehole_no in sealed_boreholes and log.get("status") != "已审阅":
+                # 历史已封孔钻孔的末轮证据按终孔条件视为已审阅
+                log["status"] = "已审阅"
+                log["pending"] = False
+            log["末轮"] = True
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
